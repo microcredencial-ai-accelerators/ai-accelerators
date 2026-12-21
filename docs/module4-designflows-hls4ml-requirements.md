@@ -32,7 +32,7 @@ The oneAPI route is proposed because it is the only one with both a released hls
 
 The course uses oneAPI 2024.2 because Intel pairs it with Quartus Prime Standard 22.1std or 23.1std for Cyclone V [1]. For oneAPI 2025.0, Intel lists only Quartus Standard 23.1std [9]. That pair is the backup if 2024.2 causes problems.
 
-Neither hls4ml's documentation nor its source code mentions Cyclone V. We tested the combination with a very small network: it simulated correctly and met 50 MHz in Quartus Standard. hls4ml's generated test program needed two small fixes. The full MNIST networks have not been built yet.
+Neither hls4ml's documentation nor its source code mentions Cyclone V. We tested the combination with a very small network: it simulated correctly and met 50 MHz in Quartus Standard. hls4ml's generated test program needed two small fixes. The FC network also compiles and meets 50 MHz, but only after replacing hls4ml's Dense layer (see `src/hls4ml/fixes.py`). The CNN has not been built yet.
 
 ## 3. Software requirements
 
@@ -108,7 +108,7 @@ Keras 2 and Keras 3 cannot share a Python environment [4]. hls4ml does not list 
 
 ## 5. Still to be confirmed
 
-1. The full MNIST networks fit the DE10-Nano's FPGA and run correctly on the board.
+1. The CNN fits the DE10-Nano's FPGA, and both networks run correctly on the board.
 2. Quartus Prime Lite 22.1std can replace the Standard edition.
 3. Whether generated RTL and bitstreams may be shared, and the Quartus and Questa licence terms.
 4. Questa Starter Edition works for simulation in this flow.

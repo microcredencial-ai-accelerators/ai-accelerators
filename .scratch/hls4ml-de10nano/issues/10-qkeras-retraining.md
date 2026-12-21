@@ -13,3 +13,4 @@ Decide the split between integer and fractional bits per layer, the activation w
 ## Comments
 
 - From [the Python environment ticket](04-python-env-and-baseline.md): accept 96.55% or more for FC and 97.87% or more for CNN. The QKeras to hls4ml route works. Give `quantized_bits` an explicit `alpha=1`, as the trial did.
+- From [the FC settings ticket](06-fc-direct-settings.md): build with `src/hls4ml/fixes.py` and reuse factor = number of inputs. The direct 8-bit build already reaches 97.10%, so retraining FC has little accuracy left to recover. Its value for the course is mainly the comparison.

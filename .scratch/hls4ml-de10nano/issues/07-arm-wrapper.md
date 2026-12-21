@@ -15,3 +15,4 @@ Done when an ARM program sends inputs, reads correct scores, and reports both IP
 ## Comments
 
 - From [the go/no-go build](02-go-no-go-cyclone-v.md): IP ports: clock, active-low reset, start/done handshake pairs, and one Avalon streaming port each for input and output. Both networks take one 16-bit pixel per transfer.
+- From [the FC settings ticket](06-fc-direct-settings.md): the FC IP takes **one raw 8-bit pixel** per transfer, not 16 bits, and returns all ten 16-bit scores in one 160-bit transfer. Keep the wrapper free of DSPs: only 6 are left. Copy the `set_min_delay` rule from `assets/go-no-go/quartus.sh`.
