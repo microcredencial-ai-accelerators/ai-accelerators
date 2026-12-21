@@ -1,0 +1,11 @@
+# 8-bit retraining with QKeras
+
+Type: prototype
+Status: open
+Blocked by: 04
+
+## Question
+
+Which QKeras settings retrain FC and CNN at 8 bits, starting from the `model.h5` weights, within 0.5 points of the float accuracy?
+
+Decide the split between integer and fractional bits per layer, the activation widths, and the training schedule. Done when both retrained models are saved, convert with hls4ml, and match QKeras predictions in emulation.
