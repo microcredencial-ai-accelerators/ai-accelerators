@@ -65,11 +65,20 @@ Notes:
 | `tensorflow` | 2.11.0 (course version; hls4ml's QKeras option allows 2.8 to 2.14.1) | Apache-2.0 | Loading the models |
 | `keras` | 2.11.0 | Apache-2.0 | Loading the models |
 | `numpy` | 1.26.4 | BSD-3-Clause | All steps |
-| `qkeras` | To be pinned after testing | Apache-2.0 | Quantization-aware training |
-| `tensorflow-model-optimization` | 0.7.5 or earlier | Apache-2.0 | QKeras |
-| `pyparsing` | To be pinned after testing | MIT | QKeras option of hls4ml |
+| `qkeras` | 0.9.0 | Apache-2.0 | Quantization-aware training |
+| `tensorflow-model-optimization` | 0.7.5 | Apache-2.0 | QKeras |
+| `pyparsing` | 3.3.4 | MIT | QKeras option of hls4ml |
 
-hls4ml also installs `h5py`, `pyyaml`, `pydigitalwavetools` 1.1 and `quantizers` (earlier than 2).
+hls4ml also installs `h5py`, `pyyaml`, `pydigitalwavetools` 1.1 and `quantizers` (earlier than 2). `quantizers` 1.2.2 is under LGPL-3.0; the packages in the table have permissive licences.
+
+These versions are tested together. Install them, with all their dependencies, from the lock file:
+
+```bash
+python3.10 -m venv src/hls4ml/.venv
+src/hls4ml/.venv/bin/pip install --require-hashes -r src/hls4ml/requirements.txt
+```
+
+The environment takes about 2 GB. To check it, run `src/hls4ml/.venv/bin/python src/hls4ml/baseline.py`. It should report 97.05% for the FC network and 98.37% for the CNN.
 
 Keras 2 and Keras 3 cannot share a Python environment [4]. hls4ml does not list TFLite among its input formats, so start from the Keras `model.h5` files, not the `model_int8.tflite` files.
 
@@ -103,7 +112,6 @@ Keras 2 and Keras 3 cannot share a Python environment [4]. hls4ml does not list 
 2. Quartus Prime Lite 22.1std can replace the Standard edition.
 3. Whether generated RTL and bitstreams may be shared, and the Quartus and Questa licence terms.
 4. Questa Starter Edition works for simulation in this flow.
-5. A tested, pinned set of Python package versions.
 
 ## Sources
 

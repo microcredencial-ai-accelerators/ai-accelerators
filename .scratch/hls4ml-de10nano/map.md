@@ -37,7 +37,7 @@ Skills: `grilling` and `domain-modeling` for discussions, `prototype` for trial 
 
 - **Start every session's tools with** `source .scratch/hls4ml-de10nano/assets/env.sh`.
 - FPGA part: `5CSEBA6U23I7`.
-- Models: `saved_model/mnist_fc/model.h5`, `saved_model/mnist_cnn/model.h5`. Documented FC float accuracy: 97.05%.
+- Models: `saved_model/mnist_fc/model.h5`, `saved_model/mnist_cnn/model.h5`. Measured float accuracy: FC 97.05%, CNN 98.37%.
 - hls4ml's docs and source never mention Cyclone V. Intel lists Cyclone V for oneAPI 2024 with Quartus Standard 22.1std or 23.1std. hls4ml 1.3.1 accepts oneAPI 2024.1 to 2025.0, but its tests default to 2025.0.1.
 - With `io_stream` both networks take one pixel per transfer (confirmed in the generated code).
 - The oneAPI backend supports only the `Resource` strategy.
@@ -51,6 +51,7 @@ Skills: `grilling` and `domain-modeling` for discussions, `prototype` for trial 
 
 - [Install the pinned toolchain](issues/01-install-toolchain.md): oneAPI 2024.2.1, Quartus Standard 22.1std.1 and the existing Mentor Questa 2020.4 all work for `5CSEBA6U23I7` on Ubuntu 24.04, after a small Questa workaround.
 - [Go/no-go: does hls4ml build for Cyclone V?](issues/02-go-no-go-cyclone-v.md): **go**. A tiny network simulates correctly and meets 50 MHz in Quartus (Fmax 75 MHz). Two fixes to hls4ml's generated test program are needed. Whether the real networks fit is still open.
+- [Pinned Python environment and accuracy baseline](issues/04-python-env-and-baseline.md): one locked Python 3.10 environment in `src/hls4ml/` runs hls4ml and QKeras. Float accuracy: FC 97.05%, CNN 98.37%, so the builds must reach at least 96.55% and 97.87%.
 
 ## Not yet specified
 
