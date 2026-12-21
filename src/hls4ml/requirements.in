@@ -1,0 +1,15 @@
+# Python 3.10. Direct dependencies of the hls4ml flow.
+# Regenerate the lock file with:
+#   pip-compile --generate-hashes --allow-unsafe -o requirements.txt requirements.in
+hls4ml==1.3.1
+# Same versions as the rest of the course
+tensorflow==2.11.0
+keras==2.11.0
+numpy==1.26.4
+# 8-bit retraining
+qkeras==0.9.0
+tensorflow-model-optimization<=0.7.5
+pyparsing
+# Needed to read the Intel build reports from Python
+calmjs-parse
+tabulate
