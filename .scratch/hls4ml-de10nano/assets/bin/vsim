@@ -1,0 +1,7 @@
+#!/bin/bash
+# Use the system GCC for Questa's DPI helper library (old bundled linker fails on Ubuntu 24.04)
+REAL=/eda/mentor/2020-21/RHELx86/QUESTA-CORE-PRIME_2020.4/questasim/linux_x86_64/vsim
+while IFS= read -r -d '' f; do
+  grep -q '^DpiCppPath' "$f" || { chmod u+w "$f"; sed -i 's#^\[vsim\]#[vsim]\nDpiCppPath = /usr/bin/gcc#' "$f"; }
+done < <(find . -name modelsim.ini -type f -print0)
+exec "$REAL" "$@"
