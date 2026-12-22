@@ -54,11 +54,14 @@ Skills: `grilling` and `domain-modeling` for discussions, `prototype` for trial 
 - [Go/no-go: does hls4ml build for Cyclone V?](issues/02-go-no-go-cyclone-v.md): **go**. A tiny network simulates correctly and meets 50 MHz in Quartus (Fmax 75 MHz). Two fixes to hls4ml's generated test program are needed. Whether the real networks fit is still open.
 - [Pinned Python environment and accuracy baseline](issues/04-python-env-and-baseline.md): one locked Python 3.10 environment in `src/hls4ml/` runs hls4ml and QKeras. Float accuracy: FC 97.05%, CNN 98.37%, so the builds must reach at least 96.55% and 97.87%.
 - [FC, converted directly: which settings fit?](issues/06-fc-direct-settings.md): **8-bit weights and activations, one raw pixel byte per cycle.** 97.10% accuracy, 74.7 MHz, 17.8 us IP-only latency (simulated), 30% of ALMs, 95% of DSPs. hls4ml's Dense layer had to be replaced (`src/hls4ml/fixes.py`).
+- [CNN, converted directly: which settings fit?](issues/09-cnn-direct-settings.md): **8-bit, Conv2D reuse factor 1, no DSPs.** 98.30% accuracy, 62.4 MHz, 56.5 us IP-only latency (simulated), 18% of ALMs. hls4ml's pooling gives wrong scores for overlapping images, so it was replaced too.
+- [8-bit retraining with QKeras](issues/10-qkeras-retraining.md): **4 epochs from the float weights.** FC 97.81%, CNN 98.51%, both above float. hls4ml matches QKeras on all 10,000 images, and both builds fit and meet 50 MHz.
+- hls4ml problems and their fixes are documented in [the known-issues page](../../docs/module4-designflows-hls4ml-known-issues.md).
 
 ## Not yet specified
 
 - **FC on the board:** the full run over 10,000 images, once the FC settings and the wrapper both exist.
-- **CNN on the board:** whether the shared wrapper needs changes, and what to do if the CNN misses timing or does not fit.
+- **CNN on the board:** the full run over 10,000 images, once the wrapper exists. The IP fits and has the same data widths as FC.
 - **Final comparison:** the layout of the hls4ml vs OpenCL table, once both sets of numbers exist.
 - **Course page:** structure, exercises, and how much students build themselves. Depends on the Lite result, the licence answers and the build times.
 - **Loading a new design without rebooting:** only matters if switching between four builds becomes tedious.
