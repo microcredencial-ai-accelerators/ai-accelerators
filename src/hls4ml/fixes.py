@@ -10,6 +10,14 @@ has its own weight table, so that each table needs one read per cycle and no dup
 The arithmetic is the same. It requires ReuseFactor == number of inputs. A Flatten before a Dense layer
 is dropped, because the values are used as they arrive.
 
+Max pooling: replaced by MAX_POOL. hls4ml's version is not pipelined, and the scores are wrong if a second
+image starts before the first has finished. Emulation does not show this.
+
+Conv2D layers: the weights are read from the constant array instead of being passed by value. Only a reuse
+factor of 1 is accepted: with others the compiler reports the same kind of loop as in hls4ml's pooling. With
+a reuse factor of 1 every weight is a constant, so the multipliers are built from logic. The compiler crashes
+if it may use DSPs for them, so designs with a Conv2D layer are built without DSPs.
+
 Test program: remove a copy into an empty vector, which crashes, and a check for USM host memory, which
 the Cyclone V device model does not have and this pipe-only design does not use.
 """
@@ -61,6 +69,53 @@ void dense_serial_stream() {
 } // namespace nnet
 """
 
+MAX_POOL = """
+// Added by src/hls4ml/fixes.py. Pool size == stride, no padding.
+template <class data_pipe, class res_pipe, typename CONFIG_T> void max_pool_stream() {
+    using data_T = typename ExtractPipeType<data_pipe>::value_type;
+    using res_T = typename ExtractPipeType<res_pipe>::value_type;
+    constexpr unsigned columns = CONFIG_T::in_width / CONFIG_T::pool_width;
+    static_assert(CONFIG_T::pool_op == Max && CONFIG_T::pool_height == CONFIG_T::stride_height &&
+                  CONFIG_T::pool_width == CONFIG_T::stride_width && CONFIG_T::in_width % CONFIG_T::pool_width == 0 &&
+                  CONFIG_T::in_height % CONFIG_T::pool_height == 0);
+
+    [[intel::fpga_register]] data_T row_max[columns]; // shift register: one maximum per output column
+    [[intel::fpga_register]] data_T current;
+    [[intel::initiation_interval(1), intel::speculated_iterations(0), intel::loop_coalesce(2)]]
+    for (unsigned row = 0; row < CONFIG_T::in_height; row++) {
+        for (unsigned col = 0; col < CONFIG_T::in_width; col++) {
+            const data_T in = data_pipe::read();
+            const bool last_col = col % CONFIG_T::pool_width == CONFIG_T::pool_width - 1;
+            const bool last_row = row % CONFIG_T::pool_height == CONFIG_T::pool_height - 1;
+            #pragma unroll
+            for (unsigned i = 0; i < CONFIG_T::n_filt; i++)
+                if (col % CONFIG_T::pool_width == 0 || in[i] > current[i])
+                    current[i] = in[i];
+            if (last_col) {
+                data_T merged = current;
+                #pragma unroll
+                for (unsigned i = 0; i < CONFIG_T::n_filt; i++)
+                    if (row % CONFIG_T::pool_height != 0 && row_max[0][i] > merged[i])
+                        merged[i] = row_max[0][i];
+                #pragma unroll
+                for (unsigned c = 0; c + 1 < columns; c++)
+                    row_max[c] = row_max[c + 1];
+                row_max[columns - 1] = merged;
+                if (last_row) {
+                    res_T out;
+                    #pragma unroll
+                    for (unsigned i = 0; i < CONFIG_T::n_filt; i++)
+                        out[i] = merged[i];
+                    res_pipe::write(out);
+                }
+            }
+        }
+    }
+}
+
+} // namespace nnet
+"""
+
 
 def _replace(text, old, new):
     assert text.count(old) == 1, f"expected exactly one {old!r}, found {text.count(old)}"
@@ -89,19 +144,36 @@ def write(hls_model):
     header = src / "firmware" / "nnet_utils" / "nnet_dense_stream.h"
     header.write_text(_replace(header.read_text(), "} // namespace nnet", SERIAL_DENSE.strip()))
 
+    header = src / "firmware" / "nnet_utils" / "nnet_pooling_stream.h"
+    header.write_text(_replace(header.read_text(), "} // namespace nnet", MAX_POOL.strip()))
+
+    header = src / "firmware" / "nnet_utils" / "nnet_conv2d_stream.h"
+    text = _replace(header.read_text(),
+                    "template <class data_pipe, class res_pipe, typename CONFIG_T>\n"
+                    "void conv_2d_cl_stream(typename CONFIG_T::weight_t weights, typename CONFIG_T::bias_t biases) {",
+                    "template <class data_pipe, class res_pipe, typename CONFIG_T, const auto &weights, const auto &biases>\n"
+                    "void conv_2d_cl_stream() { // weights as constants: changed by src/hls4ml/fixes.py")
+    header.write_text(text)
+
     top = src / "firmware" / f"{name}.cpp"
     text = top.read_text()
     for layer in hls_model.get_layers():
-        if layer.class_name != "Dense":
+        if layer.class_name not in ("Dense", "Conv2D"):
             continue
-        n_in, rf = layer.get_attr("n_in"), layer.get_attr("reuse_factor")
-        assert rf == n_in, f"{layer.name}: set ReuseFactor to {n_in} (it is {rf})"
         weight, bias = layer.weights["weight"].name, layer.weights["bias"].name
+        constants = weight
+        if layer.class_name == "Dense":
+            n_in, rf = layer.get_attr("n_in"), layer.get_attr("reuse_factor")
+            assert rf == n_in, f"{layer.name}: set ReuseFactor to {n_in} (it is {rf})"
+            constants = f"{weight}_tables"
+            (src / "firmware" / "weights" / f"{weight}.h").write_text(_weight_tables_header(layer))
+        else:
+            assert layer.get_attr("reuse_factor") == 1, f"{layer.name}: set ReuseFactor to 1"
         config = f"config{layer.index}"
-        text = _replace(text, f", {config}>> {layer.name};", f", {config}, {weight}_tables, {bias}>> {layer.name};")
+        text = _replace(text, f", {config}>> {layer.name};", f", {config}, {constants}, {bias}>> {layer.name};")
         text = _replace(text, f"{layer.name}.async({weight}, {bias});", f"{layer.name}.async();")
-        (src / "firmware" / "weights" / f"{weight}.h").write_text(_weight_tables_header(layer))
     text = text.replace("nnet::dense_resource_stream<", "nnet::dense_serial_stream<")
+    text = text.replace("nnet::pooling2d_cl_stream<", "nnet::max_pool_stream<")
 
     flatten = (r" *task_sequence<nnet::repack_stream<(\w+), (\w+), \d+>> (\w+);\n"
                r"( *task_sequence<nnet::dense_serial_stream<)\2, ")
@@ -112,6 +184,11 @@ def write(hls_model):
         text, count = re.subn(rf"class {pipe}ID;\nusing {pipe} = .*\n", "", text)
         assert count == 1
     top.write_text(text)
+
+    if any(layer.class_name == "Conv2D" for layer in hls_model.get_layers()):
+        cmake = src.parent / "CMakeLists.txt"
+        cmake.write_text(_replace(cmake.read_text(), "set(USER_FPGA_FLAGS -Xsclock",
+                                  "set(USER_FPGA_FLAGS -Xsdsp-mode=prefer-softlogic; -Xsclock"))
 
     test = src / f"{name}_test.cpp"
     text = test.read_text()
