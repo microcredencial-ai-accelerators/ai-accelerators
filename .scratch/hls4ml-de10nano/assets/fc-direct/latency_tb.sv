@@ -14,10 +14,11 @@ module tb;
   int gap = 1, allowed = 1;
   initial begin
     $readmemh("px.hex", px); void'($value$plusargs("GAP=%d", gap)); if (!gap) allowed = N;
-    repeat (50) @(posedge clk); rstn <= 1; repeat (200) @(posedge clk); start <= 1;
+    repeat (50) @(posedge clk); rstn <= 1;
   end
-  always @(posedge clk) if (rstn) begin
-    if (start && sr) begin started++; if (started == N) start <= 0; end
+  always @(posedge clk) if (rstn && cyc > 300) begin
+    if (start && sr) started++; // one start per image: a start without its pixels holds back the previous result
+    start <= started < allowed && started < N;
     if (v && rdy) begin if (i % 784 == 0) first[i/784] = cyc; if (i % 784 == 783) last[i/784] = cyc; i = i + 1; end
     if (ov) begin
       $write("OUT %0d", n); for (int k = 0; k < 10; k++) $write(" %0d", $signed(q[16*k +: 16]));
