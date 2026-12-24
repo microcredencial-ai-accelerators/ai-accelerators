@@ -64,7 +64,9 @@ inline int w_idx_fc2(int o, int i) {
 // Args:
 //   Wc0:  int8  [C1, C0, Kh, Kw]
 //   bc0:  int32 [C1]
-//   w0_zp, M0_mult, M0_shift, x0_zp, y0_zp
+//   w0_zp, x0_zp, y0_zp
+//   M0_mult, M0_shift: int32 [C1], one requant multiplier per output channel,
+//                      because TFLite quantizes conv weights per channel
 //   x_in: int8  [C0,H0,W0] flattened as H0*W0 (C0=1)
 //   y13:  int8  [C1,H1,W1]
 // ============================================================================
@@ -73,14 +75,16 @@ void cnn16_conv_relu_pool_int8(
   __global const char*  restrict Wc0,
   __global const int*   restrict bc0,
   const int                      w0_zp,
-  const int                      M0_mult,
-  const int                      M0_shift,
+  __global const int*   restrict M0_mult,   // [C1]
+  __global const int*   restrict M0_shift,  // [C1]
   const int                      x0_zp,
   const int                      y0_zp,
   __global const char*  restrict x_in,
   __global char*        restrict y13
 ){
   for (int oc = 0; oc < C1; ++oc){
+    const int mult  = M0_mult[oc];
+    const int shift = M0_shift[oc];
     for (int pr = 0; pr < H1; ++pr){
       for (int pc = 0; pc < W1; ++pc){
         int vmax = -128; // pooled max in int8
@@ -109,7 +113,7 @@ void cnn16_conv_relu_pool_int8(
               }
             }
             // Requantize & ReLU at zero in quant domain
-            int yq = requantize_int32(acc, M0_mult, M0_shift, y0_zp);
+            int yq = requantize_int32(acc, mult, shift, y0_zp);
             if (yq < y0_zp) yq = y0_zp;
             if (yq > vmax)  vmax = yq;
           }
