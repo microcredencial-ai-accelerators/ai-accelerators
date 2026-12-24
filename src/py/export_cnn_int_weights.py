@@ -30,11 +30,14 @@ for t in model_details:
 
 # %%
 # Extract quant parameters
+# TFLite quantizes Conv2D weights per output channel: one scale per filter.
+# `scales` keeps all of them; `scale` is the first one (the only one for
+# per-tensor quantized tensors).
 def get_qparams(t):
     q = t["quantization_parameters"]
-    scale = float(q["scales"][0]) if len(q["scales"]) else 1.0
-    zp    = int(q["zero_points"][0]) if len(q["zero_points"]) else 0
-    return scale, zp
+    scales = [float(v) for v in q["scales"]] if len(q["scales"]) else [1.0]
+    zp     = int(q["zero_points"][0]) if len(q["zero_points"]) else 0
+    return scales, zp
 
 # Save binary tensor
 
@@ -69,9 +72,10 @@ for t in model_details:
         continue
 
     # Save quant params
-    scale, zp = get_qparams(t)
+    scales, zp = get_qparams(t)
     quant_info[name] = {
-        "scale": scale,
+        "scale": scales[0],
+        "scales": scales,
         "zero_point": zp,
         "shape": arr.shape,
         "dtype": str(arr.dtype)
@@ -178,7 +182,14 @@ def export_quant_header(quant_info, output_path):
 
             h.write(f"// Tensor: {name}\n")
             h.write(f"static const float {cname}_scale = {q['scale']:.9f}f;\n")
-            h.write(f"static const int   {cname}_zp    = {q['zero_point']};\n\n")
+            h.write(f"static const int   {cname}_zp    = {q['zero_point']};\n")
+            if len(q["scales"]) > 1:
+                # Per-channel scales: use these, not _scale, for requantization
+                n = len(q["scales"])
+                vals = ", ".join(f"{v:.9f}f" for v in q["scales"])
+                h.write(f"#define {cname}_nscales {n}\n")
+                h.write(f"static const float {cname}_scales[{n}] = {{ {vals} }};\n")
+            h.write("\n")
 
         h.write("#endif // QUANT_PARAMS_H_\n")
 
