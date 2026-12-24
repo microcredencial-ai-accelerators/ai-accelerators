@@ -177,7 +177,9 @@ int main(int argc, char** argv){
     const float X0_SCALE = serving_default_conv2d_input_0_scale;
     const int   X0_ZP    = serving_default_conv2d_input_0_zp;
 
-    const float WC_SCALE = sequential_conv2d_Conv2D_scale;
+    // Conv weights are quantized per output channel: one scale per filter
+    static_assert(sequential_conv2d_Conv2D_nscales == 16, "expected 16 conv weight scales");
+    const float* WC_SCALES = sequential_conv2d_Conv2D_scales;
     const int   WC_ZP    = sequential_conv2d_Conv2D_zp;
     const float Y0_SCALE = sequential_max_pooling2d_MaxPool_scale; // conv->relu->pool output
     const int   Y0_ZP    = sequential_max_pooling2d_MaxPool_zp;
@@ -199,8 +201,14 @@ int main(int argc, char** argv){
     (void)sequential_dense_BiasAdd_ReadVariableOp_scale; // silence unused if present
 
     // 8) Compute integer requant multipliers
-    int32_t M0_mult, M0_shift, M1_mult, M1_shift, M2_mult, M2_shift;
-    QuantizeMultiplier((double)X0_SCALE * (double)WC_SCALE / (double)Y0_SCALE, M0_mult, M0_shift);
+    //    Conv: one (mult, shift) per output channel
+    std::vector<int32_t> M0_mult(C1), M0_shift(C1);
+    for (int oc = 0; oc < C1; ++oc)
+      QuantizeMultiplier((double)X0_SCALE * (double)WC_SCALES[oc] / (double)Y0_SCALE, M0_mult[oc], M0_shift[oc]);
+    cl_mem dM0m = make_ro_buffer(ctx, C1*sizeof(int32_t), M0_mult.data(),  &err); CL_CHECK(err);
+    cl_mem dM0s = make_ro_buffer(ctx, C1*sizeof(int32_t), M0_shift.data(), &err); CL_CHECK(err);
+
+    int32_t M1_mult, M1_shift, M2_mult, M2_shift;
     QuantizeMultiplier((double)X1_SCALE * (double)W1_SCALE / (double)X2_SCALE, M1_mult, M1_shift);
     QuantizeMultiplier((double)X2_SCALE * (double)W2_SCALE / (double)Y2_SCALE, M2_mult, M2_shift);
 
@@ -217,8 +225,8 @@ int main(int argc, char** argv){
     CL_CHECK(clSetKernelArg(k_conv, a++, sizeof(cl_mem), &dWc0));
     CL_CHECK(clSetKernelArg(k_conv, a++, sizeof(cl_mem), &dBc0));
     CL_CHECK(clSetKernelArg(k_conv, a++, sizeof(int),    &WC_ZP));
-    CL_CHECK(clSetKernelArg(k_conv, a++, sizeof(int),    &M0_mult));
-    CL_CHECK(clSetKernelArg(k_conv, a++, sizeof(int),    &M0_shift));
+    CL_CHECK(clSetKernelArg(k_conv, a++, sizeof(cl_mem), &dM0m));
+    CL_CHECK(clSetKernelArg(k_conv, a++, sizeof(cl_mem), &dM0s));
     CL_CHECK(clSetKernelArg(k_conv, a++, sizeof(int),    &X0_ZP));
     CL_CHECK(clSetKernelArg(k_conv, a++, sizeof(int),    &Y0_ZP));
     CL_CHECK(clSetKernelArg(k_conv, a++, sizeof(cl_mem), &dX));
@@ -320,6 +328,7 @@ int main(int argc, char** argv){
 
     // Cleanup
     clReleaseMemObject(dWc0); clReleaseMemObject(dBc0);
+    clReleaseMemObject(dM0m); clReleaseMemObject(dM0s);
     clReleaseMemObject(dWfc1); clReleaseMemObject(dB1);
     clReleaseMemObject(dWfc2); clReleaseMemObject(dB2);
     clReleaseMemObject(dX);  clReleaseMemObject(dY13); clReleaseMemObject(dLOG);
