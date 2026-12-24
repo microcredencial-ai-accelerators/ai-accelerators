@@ -1,0 +1,14 @@
+image 0: label 7, predicted 7, scores -3.918 -5.264 0.775 2.375 -5.938 -7.203 -14.799 10.141 -7.621 -0.248
+image 1: label 2, predicted 2, scores -5.295 3.979 10.166 0.705 -9.322 -5.889 -4.713 -12.039 -1.172 -10.086
+image 2: label 1, predicted 1, scores -7.787 7.953 0.506 -2.885 -2.939 -2.139 -2.086 0.053 1.314 -6.393
+image 3: label 0, predicted 0, scores 11.588 -8.588 1.520 -3.930 -2.410 -3.746 -2.471 -0.744 -6.355 0.816
+image 4: label 4, predicted 4, scores -5.822 -9.160 -0.730 -10.326 10.893 -4.600 -5.441 -1.297 -5.752 2.664
+images:                 10000
+accuracy:               97.81 % (9781 correct)
+IP-only latency:        17.8 us (892 cycles at 50 MHz, min 892, max 892)
+start to scores:        17.9 us (wrapper counter)
+end-to-end latency:     0.102 ms per image (ARM clock)
+  writing 784 pixels:   0.081 ms
+  start to digit:       0.021 ms
+whole run:              1.04 s, 9627 images/s
+exception register:     0x00000000
