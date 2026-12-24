@@ -1,0 +1,57 @@
+# Pin settings for the board design: copied from the DE10-Nano OpenCL board project
+# (opencl/de10_nano/de10_nano_sharedonly/top.qsf). The DDR pins are set by the script Platform Designer generates.
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to fpga_clk_50
+set_location_assignment PIN_Y13 -to PIN_V11
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to fpga_reset_n
+set_location_assignment PIN_AH17 -to fpga_reset_n
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to fpga_led_output[3]
+set_location_assignment PIN_V15 -to fpga_led_output[3]
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to fpga_led_output[2]
+set_location_assignment PIN_V16 -to fpga_led_output[2]
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to fpga_led_output[1]
+set_location_assignment PIN_AA24 -to fpga_led_output[1]
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to fpga_led_output[0]
+set_location_assignment PIN_W15 -to fpga_led_output[0]
+set_location_assignment PIN_A20 -to led
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to led
+set_location_assignment PIN_B21 -to uart_tx
+set_location_assignment PIN_A22 -to uart_rx
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to uart_tx
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to uart_rx
+set_location_assignment PIN_E16 -to emac_mdio
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to emac_mdio
+set_location_assignment PIN_A13 -to emac_mdc
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to emac_mdc
+set_location_assignment PIN_A12 -to emac_tx_ctl
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to emac_tx_ctl
+set_location_assignment PIN_J15 -to emac_tx_clk
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to emac_tx_clk
+set_location_assignment PIN_A16 -to emac_txd[0]
+set_location_assignment PIN_J14 -to emac_txd[1]
+set_location_assignment PIN_A15 -to emac_txd[2]
+set_location_assignment PIN_D17 -to emac_txd[3]
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to emac_txd
+set_location_assignment PIN_J13 -to emac_rx_ctl
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to emac_rx_ctl
+set_location_assignment PIN_J12 -to emac_rx_clk
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to emac_rx_clk
+set_location_assignment PIN_A14 -to emac_rxd[0]
+set_location_assignment PIN_A11 -to emac_rxd[1]
+set_location_assignment PIN_C15 -to emac_rxd[2]
+set_location_assignment PIN_A9 -to emac_rxd[3]
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to emac_rxd
+set_location_assignment PIN_D14 -to sd_cmd
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to sd_cmd
+set_location_assignment PIN_B8 -to sd_clk
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to sd_clk
+set_location_assignment PIN_C13 -to sd_d[0]
+set_location_assignment PIN_B6  -to sd_d[1]
+set_location_assignment PIN_B11 -to sd_d[2]
+set_location_assignment PIN_B9 -to sd_d[3]
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to sd_d
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to i2c_scl
+set_location_assignment PIN_K18 -to i2c_scl
+set_instance_assignment -name IO_STANDARD "3.3-V LVCMOS" -to i2c_sda
+set_location_assignment PIN_A21 -to i2c_sda
+# Added: FPGA_CLK1_50. The OpenCL project's line for it ("PIN_Y13 -to PIN_V11") assigns nothing.
+set_location_assignment PIN_V11 -to fpga_clk_50
