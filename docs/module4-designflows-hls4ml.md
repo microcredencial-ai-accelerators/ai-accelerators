@@ -293,4 +293,6 @@ What the table shows:
 - **Accuracy:** both QKeras builds are more accurate than the float models. The 8-bit OpenCL FC matches its TFLite model (97.06%). The OpenCL int CNN loses 5.4 points, from the bug in note ¹.
 - **Resources:** hls4ml needs fewer RAM blocks, because the weights are spread over logic and DSPs instead of RAM. The FC uses 95% of the DSPs, so a larger fully connected network would not fit this way. The CNN uses no DSPs at all.
 
-Two limits of the comparison: the OpenCL kernels were built with `aoc`'s default settings, so each runs at the clock its fitter reached, which is not recorded here (it is the "Kernel fmax" line of `acl_quartus_report.txt` in each `aoc` project folder). And the OpenCL whole-call time was not measured.
+- **Clock:** the OpenCL kernels were built with `aoc`'s default settings, so each runs at the clock its fitter reached: 135.9 MHz (FC fp32), 136.0 MHz (FC fp32, unroll 4) and 136.2 MHz (CNN fp32), from the "Kernel fmax" line of `acl_quartus_report.txt` in each `aoc` build folder. That is 2.7 times the hls4ml clock of 50 MHz, so per clock cycle hls4ml's advantage is even larger.
+
+One limit of the comparison: the OpenCL whole-call time was not measured.

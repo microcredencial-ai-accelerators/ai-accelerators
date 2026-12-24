@@ -58,11 +58,11 @@ Skills: `grilling` and `domain-modeling` for discussions, `prototype` for trial 
 - [CNN, converted directly: which settings fit?](issues/09-cnn-direct-settings.md): **8-bit, Conv2D reuse factor 1, no DSPs.** 98.30% accuracy, 62.4 MHz, 56.5 us IP-only latency (simulated), 18% of ALMs. hls4ml's pooling gives wrong scores for overlapping images, so it was replaced too.
 - [8-bit retraining with QKeras](issues/10-qkeras-retraining.md): **4 epochs from the float weights.** FC 97.81%, CNN 98.51%, both above float. hls4ml matches QKeras on all 10,000 images, and both builds fit and meet 50 MHz.
 - [ARM-to-IP wrapper on the board](issues/07-arm-wrapper.md): **all four networks run on the board** with scores identical to emulation on all 10,000 images. FC 97.10% / 97.81%, CNN 98.30% / 98.51%. End-to-end 0.10 ms (FC) and 0.14 to 0.16 ms (CNN), mostly the ARM writing pixels.
+- [Collect the OpenCL reference numbers](issues/05-opencl-baseline.md): OpenCL latencies are **kernel times**, kernels run at about **136 MHz**; the int CNN's 92.99% is a per-channel scale bug in its host program. The comparison is in the tutorial, section 8.
 - hls4ml problems and their fixes are documented in [the known-issues page](../../docs/module4-designflows-hls4ml-known-issues.md).
 
 ## Not yet specified
 
-- **Final comparison:** drafted in the tutorial, section 8 (OpenCL kernel time vs the hls4ml start-to-scores counter). It only waits for the OpenCL kernel clocks ([Collect the OpenCL reference numbers](issues/05-opencl-baseline.md)). The odd OpenCL int CNN accuracy is explained there: a per-channel scale bug in its host program.
 - **Course page:** structure, exercises, and how much students build themselves. Depends on the Lite result, the licence answers and the build times.
 - **Loading a new design without rebooting:** only matters if switching between four builds becomes tedious.
 

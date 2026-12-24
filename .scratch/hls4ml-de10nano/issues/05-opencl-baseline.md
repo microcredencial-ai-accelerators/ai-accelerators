@@ -1,7 +1,7 @@
 # Collect the OpenCL reference numbers
 
 Type: task
-Status: open (only the OpenCL clocks left)
+Status: resolved
 
 ## Question
 
@@ -40,5 +40,18 @@ From the user's own runs. "Latency" is the user's column "Latency (ms) over 1000
   - Fix, if wanted (in the user's OpenCL code, not done here): export the 16 conv scales, compute 16 `(mult, shift)` pairs on the host, and pass them to `cnn16_conv_relu_pool_int8` as a small buffer indexed by `oc`. The kernel otherwise stays the same.
 - `assets/opencl-int-check/tfl_eval.py` evaluates both TFLite models. Run both scripts from the repo root with `src/hls4ml/.venv/bin/python`.
 
-Still open:
-- **The kernel clock of each OpenCL design.** `src/sh/build_kernel.sh` runs `aoc` without `-fmax`, so the kernel runs at whatever clock the fitter reached, and the board's PLL is set to that. It is recorded in `acl_quartus_report.txt` in the `aoc` project folder (the folder named after the `.aocx`, line "Kernel fmax"). No `aoc` project folder is on this PC.
+## Answer (2026-12-24)
+
+All OpenCL reference numbers are recorded above. Latency is kernel time (compare with the hls4ml start-to-scores counter); the 92.99% of the int CNN is a per-channel scale bug in its host program; the 90.40% FC software figure is not reproducible (97.06% from the same model).
+
+**Kernel clocks**, from `acl_quartus_report.txt` in the user's `aoc` build folders (`src/opencl/output/`, not committed). `build_kernel.sh` runs `aoc` without `-fmax`, so each kernel runs at the clock its fitter reached:
+
+| Design | Kernel fmax (actual clock) | Resources in the report |
+|---|---|---|
+| FC fp32 | 135.88 MHz | 9,060 ALMs, 163 RAM blocks, 5 DSPs |
+| FC fp32, unroll 4 | 135.98 MHz | 15,091 ALMs, 196 RAM blocks, 14 DSPs |
+| CNN fp32 | 136.22 MHz | 22,171 ALMs, 349 RAM blocks, 8 DSPs |
+
+The resources match the user's table. The other six designs (FC fp32 unroll 8, CNN fp32 unroll 4, and the int ones) have no build folder on this PC; with the same tools and settings they are likely near 136 MHz too, but that is not measured. So the OpenCL kernels run about 2.7 times faster clocks than the hls4ml designs (50 MHz).
+
+`src/opencl/output/` also holds a stray folder named `fc_fp32\u200b.aocx` (with an invisible zero-width space in its name): an `aoc` project folder from a build whose output name was mistyped.
