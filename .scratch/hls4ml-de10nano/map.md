@@ -23,7 +23,7 @@ Skills: `grilling` and `domain-modeling` for discussions, `prototype` for trial 
 - **Weights:** built into the FPGA design, one bitstream per build.
 - **Data path:** the ARM writes pixels through the lightweight bridge, using one wrapper shared by both networks.
 - **Softmax:** removed from the hardware. The ARM picks the highest score.
-- **Board Linux:** the OpenCL SD image (Angstrom 2014.12, kernel 4.5) on a second card. FPGA design loaded at boot at first.
+- **Board Linux:** the OpenCL SD image (Angstrom 2014.12, kernel 3.10.31-ltsi, from the boot log) on a second card. FPGA design loaded at boot at first.
 - **Code:** `src/hls4ml/` on branch `feature/hls4ml`. Leave the uncommitted OpenCL and MATLAB changes alone.
 - **Course material:** in English. Module 4.4 page, notebook and scripts, host program, Quartus project, results table. Prebuilt bitstreams only if the licences allow it.
 
@@ -45,6 +45,7 @@ Skills: `grilling` and `domain-modeling` for discussions, `prototype` for trial 
 - The SD image has `gcc`, `g++`, Python 2.7, `scp` and `dtc`.
 - `../../opencl/de10_nano/de10_nano_sharedonly/iface/acl_iface_system.qsys` (relative to the repo root) contains ARM settings for this board, made with Quartus 16.1.
 - Requirements and licences: [requirements page](../../docs/module4-designflows-hls4ml-requirements.md).
+- Course page and board steps: [Module 4.4 tutorial](../../docs/module4-designflows-hls4ml.md). Board design: `src/hls4ml/board/`. Build outputs go in `build/hls4ml/` (ignored by git), not in the scratchpad, which gets cleared.
 
 ## Decisions so far
 
@@ -56,13 +57,12 @@ Skills: `grilling` and `domain-modeling` for discussions, `prototype` for trial 
 - [FC, converted directly: which settings fit?](issues/06-fc-direct-settings.md): **8-bit weights and activations, one raw pixel byte per cycle.** 97.10% accuracy, 74.7 MHz, 17.8 us IP-only latency (simulated), 30% of ALMs, 95% of DSPs. hls4ml's Dense layer had to be replaced (`src/hls4ml/fixes.py`).
 - [CNN, converted directly: which settings fit?](issues/09-cnn-direct-settings.md): **8-bit, Conv2D reuse factor 1, no DSPs.** 98.30% accuracy, 62.4 MHz, 56.5 us IP-only latency (simulated), 18% of ALMs. hls4ml's pooling gives wrong scores for overlapping images, so it was replaced too.
 - [8-bit retraining with QKeras](issues/10-qkeras-retraining.md): **4 epochs from the float weights.** FC 97.81%, CNN 98.51%, both above float. hls4ml matches QKeras on all 10,000 images, and both builds fit and meet 50 MHz.
+- [ARM-to-IP wrapper on the board](issues/07-arm-wrapper.md): **all four networks run on the board** with scores identical to emulation on all 10,000 images. FC 97.10% / 97.81%, CNN 98.30% / 98.51%. End-to-end 0.10 ms (FC) and 0.14 to 0.16 ms (CNN), mostly the ARM writing pixels.
 - hls4ml problems and their fixes are documented in [the known-issues page](../../docs/module4-designflows-hls4ml-known-issues.md).
 
 ## Not yet specified
 
-- **FC on the board:** the full run over 10,000 images, once the FC settings and the wrapper both exist.
-- **CNN on the board:** the full run over 10,000 images, once the wrapper exists. The IP fits and has the same data widths as FC.
-- **Final comparison:** the layout of the hls4ml vs OpenCL table, once both sets of numbers exist.
+- **Final comparison:** drafted in the tutorial, section 8 (OpenCL kernel time vs the hls4ml start-to-scores counter). It still waits for the open points in [Collect the OpenCL reference numbers](issues/05-opencl-baseline.md): OpenCL clocks, which int8 CNN, and the odd int accuracies.
 - **Course page:** structure, exercises, and how much students build themselves. Depends on the Lite result, the licence answers and the build times.
 - **Loading a new design without rebooting:** only matters if switching between four builds becomes tedious.
 
