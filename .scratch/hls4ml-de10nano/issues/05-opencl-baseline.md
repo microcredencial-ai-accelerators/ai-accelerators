@@ -1,7 +1,7 @@
 # Collect the OpenCL reference numbers
 
 Type: task
-Status: open (numbers recorded, some points left)
+Status: open (only the OpenCL clocks left)
 
 ## Question
 
@@ -31,9 +31,14 @@ From the user's own runs. "Latency" is the user's column "Latency (ms) over 1000
 | FC int, fixed point | 97.06% | 0.501 | 8,982 (21.4%) | 154 (27.8%) | 17 (15.2%) |
 | CNN int | 92.99% | **0.390** | 17,157 (40.9%) | 298 (53.9%) | 29 (25.9%) |
 
-Still open, for the final comparison:
-- ~~Is "latency" kernel time or the whole call?~~ **Settled 2026-12-24:** kernel time. Each host (`src/opencl/host/main_*.cpp`) reads `CL_PROFILING_COMMAND_START/END` of the kernel events (conv plus head for the CNN) and averages over all images in the file (10,000). Normalising, `clEnqueueWriteBuffer` and `clEnqueueReadBuffer` are not counted. It compares with the hls4ml wrapper's start-to-scores counter; the comparison is in the tutorial, section 8. The ARM-only times have no source in the repo.
-- The clock of each OpenCL design is not given.
-- Which int8 CNN gave 92.99%: the committed `cnn_int.cl` or the uncommitted `cnn_int8.cl`?
-- Two results look odd and are worth a second look: FC int scores 90.40% in software but 97.06% on the FPGA, and CNN int scores 98.40% in software but 92.99% on the FPGA.
-- The 0.359 ms recorded earlier for FC fp32 does not appear in this table; the closest is unroll 4 at 0.377 ms.
+## Findings (2026-12-24)
+
+- **Latency is kernel time.** Each OpenCL host (`src/opencl/host/main_*.cpp`) reads `CL_PROFILING_COMMAND_START/END` of the kernel events (conv plus head for the CNN) and averages over all 10,000 images. Normalising, `clEnqueueWriteBuffer` and `clEnqueueReadBuffer` are not counted. The ARM-only programs (`src/opencl/cpu/main_*_cpu.cpp`, added by the user) time only the forward pass with `std::chrono`, also averaged. Both compare with the hls4ml wrapper's start-to-scores counter (tutorial, section 8).
+- **Which int8 CNN:** the user confirmed 92.99% is the committed `cnn_int.cl`.
+- **FC int, 90.40% in software:** not reproducible. The TFLite model `saved_model/mnist_fc_int8_ptq/model_int8.tflite` gives 97.06% on the 10,000 test images, and `src/opencl/cpu/main_fc_i8_cpu.cpp` with `weights/fc_int` also gives 97.06% on the PC, the same as the FPGA. The notebook's saved outputs mix runs (a CNN model summary next to the FC's float accuracy), so its printed numbers cannot be trusted as a pair. A 32-bit `long` on the ARM (the CPU program multiplies in `long`) would give 10%, so that is not the source either.
+- **CNN int, 92.99% on the FPGA vs 98.37% in software: a bug in the OpenCL int CNN.** TFLite quantizes the Conv2D weights **per output channel** (16 scales, 0.0017 to 0.0051), but `weights/cnn_int/quant_params_cnn_int.h` keeps only channel 0's scale, and `main_cnn_int.cpp` computes one requantization multiplier (`M0`) for all 16 channels. Channels 1 to 15 are rescaled wrongly. A bit-faithful copy of the kernel's integer arithmetic (`assets/opencl-int-check/cnn_int_emu.py`) gives **92.99%** with one scale, exactly the FPGA result, and **98.37%** with the 16 scales, the same as TFLite. The Dense layers use one scale per tensor, which is why the int FC is not affected.
+  - Fix, if wanted (in the user's OpenCL code, not done here): export the 16 conv scales, compute 16 `(mult, shift)` pairs on the host, and pass them to `cnn16_conv_relu_pool_int8` as a small buffer indexed by `oc`. The kernel otherwise stays the same.
+- `assets/opencl-int-check/tfl_eval.py` evaluates both TFLite models. Run both scripts from the repo root with `src/hls4ml/.venv/bin/python`.
+
+Still open:
+- **The kernel clock of each OpenCL design.** `src/sh/build_kernel.sh` runs `aoc` without `-fmax`, so the kernel runs at whatever clock the fitter reached, and the board's PLL is set to that. It is recorded in `acl_quartus_report.txt` in the `aoc` project folder (the folder named after the `.aocx`, line "Kernel fmax"). No `aoc` project folder is on this PC.

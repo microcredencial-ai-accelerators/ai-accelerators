@@ -267,7 +267,7 @@ The IP-only latency on the board equals the simulation, cycle for cycle. Most of
 
 **What each latency measures.** The OpenCL host programs (`src/opencl/host/main_*.cpp`) time only the kernels. They read the start and end of each kernel from OpenCL's profiling events, add the two kernels of the CNN, and average over the 10,000 images. They do not count normalising the pixels, copying them to the FPGA or reading the scores back. The hls4ml number that measures the same thing is **start to scores**: from the start command, with the image already in the FPGA, to the scores. The OpenCL kernel still reads its input image from DDR memory, while hls4ml reads it from the wrapper's RAM block. That is a small advantage for hls4ml, but not enough to explain the difference below.
 
-The hls4ml whole-image latency has no OpenCL counterpart: the OpenCL programs never timed their whole call.
+The ARM-only programs (`src/opencl/cpu/`) also time only the forward pass, from the normalised image to the scores, averaged over the 10,000 images. The hls4ml whole-image latency has no OpenCL counterpart: the OpenCL programs never timed their whole call.
 
 | Network | Design | Accuracy | Compute latency (ms) | Speed-up of hls4ml | ALMs | RAM blocks | DSPs |
 |---|---|---|---|---|---|---|---|
@@ -278,9 +278,11 @@ The hls4ml whole-image latency has no OpenCL counterpart: the OpenCL programs ne
 | FC | hls4ml, direct | 97.10% | 0.0179 | | 13,015 (31%) | 53 (10%) | 106 (95%) |
 | CNN | ARM only, fp32 | 98.37% | 0.959 | 17× | | | |
 | CNN | OpenCL fp32, unroll 4 | 98.37% | 0.755 | 13× | 25,380 (61%) | 292 (53%) | 17 (15%) |
-| CNN | OpenCL int | 92.99% | 0.390 | 6.9× | 17,157 (41%) | 298 (54%) | 29 (26%) |
+| CNN | OpenCL int ¹ | 92.99% | 0.390 | 6.9× | 17,157 (41%) | 298 (54%) | 29 (26%) |
 | CNN | **hls4ml, QKeras** | **98.51%** | **0.0565** | | 8,783 (21%) | 119 (22%) | 0 |
 | CNN | hls4ml, direct | 98.30% | 0.0565 | | 7,946 (19%) | 119 (22%) | 0 |
+
+¹ The OpenCL int CNN loses accuracy because of a bug, not because of 8-bit arithmetic. TFLite gives each of the 16 Conv2D filters its own weight scale, but the OpenCL host program uses filter 0's scale for all 16. Copying the kernel's integer arithmetic on the PC gives exactly 92.99% with one scale and 98.37% with the 16 scales, the same as the TFLite model.
 
 The speed-up compares each design with hls4ml's QKeras build of the same network. Resource percentages are of the whole Cyclone V: 41,910 ALMs, 553 RAM blocks and 112 DSPs. The OpenCL numbers include the OpenCL board logic; the hls4ml numbers include the ARM interface and the wrapper.
 
@@ -288,7 +290,7 @@ What the table shows:
 
 - **Speed:** hls4ml computes an image 10 times faster than the best OpenCL FC and 7 to 13 times faster than the OpenCL CNNs, even at 50 MHz. Even counting the 0.08 ms the ARM spends writing pixels, its whole-image time (0.10 ms FC, 0.16 ms CNN) is below OpenCL's compute-only time.
 - **Why:** hls4ml builds every layer as its own circuit, with the weights stored on chip, and the layers work on different pixels at the same time. The OpenCL kernels compute the layers one after another and read the weights from DDR memory (`__global` buffers). The OpenCL CNN also passes its 2,704 feature values from one kernel to the next through DDR.
-- **Accuracy:** both QKeras builds are more accurate than the float models. The OpenCL int CNN loses 5.4 points.
+- **Accuracy:** both QKeras builds are more accurate than the float models. The 8-bit OpenCL FC matches its TFLite model (97.06%). The OpenCL int CNN loses 5.4 points, from the bug in note ¹.
 - **Resources:** hls4ml needs fewer RAM blocks, because the weights are spread over logic and DSPs instead of RAM. The FC uses 95% of the DSPs, so a larger fully connected network would not fit this way. The CNN uses no DSPs at all.
 
-Two limits of the comparison: the clock frequency of the OpenCL kernels is not recorded here, and its whole-call time was not measured.
+Two limits of the comparison: the OpenCL kernels were built with `aoc`'s default settings, so each runs at the clock its fitter reached, which is not recorded here (it is the "Kernel fmax" line of `acl_quartus_report.txt` in each `aoc` project folder). And the OpenCL whole-call time was not measured.

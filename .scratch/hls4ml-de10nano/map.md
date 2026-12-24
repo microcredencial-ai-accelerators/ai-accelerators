@@ -62,7 +62,7 @@ Skills: `grilling` and `domain-modeling` for discussions, `prototype` for trial 
 
 ## Not yet specified
 
-- **Final comparison:** drafted in the tutorial, section 8 (OpenCL kernel time vs the hls4ml start-to-scores counter). It still waits for the open points in [Collect the OpenCL reference numbers](issues/05-opencl-baseline.md): OpenCL clocks, which int8 CNN, and the odd int accuracies.
+- **Final comparison:** drafted in the tutorial, section 8 (OpenCL kernel time vs the hls4ml start-to-scores counter). It only waits for the OpenCL kernel clocks ([Collect the OpenCL reference numbers](issues/05-opencl-baseline.md)). The odd OpenCL int CNN accuracy is explained there: a per-channel scale bug in its host program.
 - **Course page:** structure, exercises, and how much students build themselves. Depends on the Lite result, the licence answers and the build times.
 - **Loading a new design without rebooting:** only matters if switching between four builds becomes tedious.
 
